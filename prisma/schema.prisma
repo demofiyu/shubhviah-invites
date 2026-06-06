@@ -1,0 +1,57 @@
+// Prisma schema for Digital Invitation Portal
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for hosts/organizers
+model User {
+  id            String       @id @default(cuid())
+  email         String       @unique
+  name          String
+  passwordHash  String
+  invitations   Invitation[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// Invitation model for events
+model Invitation {
+  id            String       @id @default(cuid())
+  slug          String       @unique
+  title         String
+  description   String?
+  date          DateTime
+  time          String       // Format: HH:MM
+  venue         String
+  hostName      String
+  theme         String       @default("minimal") // minimal, floral, corporate, party
+  colors        Json?        // {primary: "#000000", secondary: "#FFFFFF"}
+  imageUrl      String?
+  qrCodeData    String?      // QR code as data URL or URL
+  published     Boolean      @default(false)
+  host          User         @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  hostId        String
+  rsvps         RSVP[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+}
+
+// RSVP model for guest responses
+model RSVP {
+  id            String       @id @default(cuid())
+  invitation    Invitation   @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  invitationId  String
+  name          String
+  email         String
+  status        String       @default("PENDING") // YES, NO, MAYBE, PENDING
+  message       String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  
+  @@unique([invitationId, email]) // One RSVP per guest email per invitation
+}
